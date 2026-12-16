@@ -71,7 +71,7 @@ END
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Nikhila1619/svc-01-clinic-appointment-booking-and-reminder-agent.git
+git clone https://github.com/ziro-Internship/svc-01-clinic-appointment-booking-and-reminder-agent.git
 cd svc-01-clinic-appointment-booking-and-reminder-agent
 ```
 
