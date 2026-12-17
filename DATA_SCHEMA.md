@@ -55,6 +55,7 @@ Stores appointment service information.
 | service_id | INTEGER (PK) | Unique service ID |
 | service_name | VARCHAR(100) | Name of service |
 | duration_minutes | INTEGER | Appointment duration |
+| consultation_fee_inr | INTEGER | Consultation fee in Indian Rupees |
 | is_active | BOOLEAN | Whether service is available |
 
 Sample rows:

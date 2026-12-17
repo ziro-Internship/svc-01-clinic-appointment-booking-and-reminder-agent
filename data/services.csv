@@ -1,0 +1,6 @@
+service_id,service_name,duration_minutes,consultation_fee_inr,is_active
+201,General Consultation,30,500,True
+202,Dermatology Consultation,30,700,True
+203,Cardiology Consultation,45,1000,True
+204,Paediatric Consultation,30,600,True
+205,ENT Consultation,30,550,True

@@ -1,0 +1,13 @@
+request_id,request_type,requested_by,message,status,approved_by,created_at,approved_at
+601,BULK_REMINDER,Receptionist,Could you approve the dispatch of bulk WhatsApp reminders for all scheduled OPD appointments tomorrow?,APPROVED,Clinic Admin,2026-11-20 05:39:14,2026-11-21 02:39:14
+602,BULK_RESCHEDULE,Receptionist,May I get your approval to send bulk WhatsApp reminders for the next day's OPD appointments?,PENDING,,2026-12-16 03:51:00,
+603,BULK_RESCHEDULE,Receptionist,Please confirm if I should proceed with bulk WhatsApp reminders for the upcoming OPD schedule.,APPROVED,Clinic Admin,2026-12-10 22:43:57,2026-12-11 09:43:57
+604,BULK_RESCHEDULE,Receptionist,Do I have your consent to send bulk WhatsApp reminders for the OPD appointments slated for this week?,REJECTED,Clinic Admin,2026-12-12 05:05:49,2026-12-12 08:05:49
+605,BULK_RESCHEDULE,Receptionist,Kindly approve the bulk WhatsApp reminder campaign for all OPD appointments in the next 48 hours.,REJECTED,Clinic Admin,2026-12-13 14:02:26,2026-12-14 08:02:26
+606,BULK_RESCHEDULE,Receptionist,May I have authorization to send bulk WhatsApp reminders for the OPD appointments on the calendar?,APPROVED,Clinic Admin,2026-11-25 10:39:22,2026-11-26 07:39:22
+607,BULK_REMINDER,Receptionist,Can I proceed with updating the OPD appointment schedule as discussed?,REJECTED,Clinic Admin,2026-11-20 13:30:12,2026-11-20 15:30:12
+608,BULK_RESCHEDULE,Receptionist,Please confirm approval to shift the OPD appointment times for the affected slots.,PENDING,,2026-12-12 10:53:49,
+609,BULK_REMINDER,Receptionist,Do you approve the proposed changes to the OPD appointment schedule for next Monday?,PENDING,,2026-11-21 16:34:13,
+610,BULK_REMINDER,Receptionist,Kindly authorize the adjustment of the OPD appointment schedule as per the new timings.,APPROVED,Clinic Admin,2026-11-26 19:44:08,2026-11-26 23:44:08
+611,BULK_RESCHEDULE,Receptionist,May I proceed with rescheduling the OPD appointments according to the updated roster?,APPROVED,Clinic Admin,2026-11-21 03:04:01,2026-11-21 09:04:01
+612,BULK_REMINDER,Receptionist,Please approve the modification of the OPD appointment schedule for the upcoming week.,PENDING,,2026-12-16 16:30:00,

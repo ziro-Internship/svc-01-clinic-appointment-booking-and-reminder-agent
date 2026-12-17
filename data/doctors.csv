@@ -1,0 +1,9 @@
+doctor_id,doctor_name,specialization,is_active
+101,Dr. Niharika Sunder,General Physician,True
+102,Dr. Tanay Rattan,Dermatology,True
+103,Dr. Nitesh Raghavan,Cardiology,True
+104,Dr. Madhavi Lanka,Paediatrics,True
+105,Dr. Bhavika Sampath,Orthopaedics,True
+106,Dr. Mohammed Gupta,ENT,True
+107,Dr. Teerth Bhardwaj,Gynaecology,True
+108,Dr. Dipta Bhandari,Ophthalmology,True
