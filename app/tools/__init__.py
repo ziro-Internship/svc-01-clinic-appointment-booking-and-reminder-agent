@@ -1,7 +1,39 @@
-"""Your agent's tools (Days 6-7). Add each new tool to TOOLS."""
+
+"""Central registry for clinic appointment agent tools."""
+
 from app.tools.example_tool import lookup_record, send_message
+from app.tools.messaging import send_appointment_message
+from app.tools.payments import record_mock_payment, check_payment_status
+from app.tools.calendar import (
+    check_calendar_availability,
+    create_calendar_event,
+    update_calendar_event,
+    cancel_calendar_event,
+)
+from app.tools.documents import (
+    generate_appointment_document,
+    get_appointment_document,
+)
 
-TOOLS = [lookup_record, send_message]
+TOOLS = [
+    lookup_record,
+    send_message,
+    send_appointment_message,
+    record_mock_payment,
+    check_payment_status,
+    check_calendar_availability,
+    create_calendar_event,
+    update_calendar_event,
+    cancel_calendar_event,
+    generate_appointment_document,
+    get_appointment_document,
+]
 
-# Tools that change something in the real world need a human "yes" first (Day 11).
-NEEDS_APPROVAL = {"send_message"}
+NEEDS_APPROVAL = {
+    "send_message",
+    "send_appointment_message",
+    "record_mock_payment",
+    "create_calendar_event",
+    "update_calendar_event",
+    "cancel_calendar_event",
+}
