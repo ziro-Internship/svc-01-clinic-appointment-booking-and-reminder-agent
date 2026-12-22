@@ -2,6 +2,7 @@
 """Central registry for clinic appointment agent tools."""
 
 from app.tools.example_tool import lookup_record, send_message
+from app.tools.search import search_doctors, search_services
 from app.tools.messaging import send_appointment_message
 from app.tools.payments import record_mock_payment, check_payment_status
 from app.tools.calendar import (
@@ -17,6 +18,8 @@ from app.tools.documents import (
 
 TOOLS = [
     lookup_record,
+    search_doctors,
+    search_services,
     send_message,
     send_appointment_message,
     record_mock_payment,
