@@ -51,9 +51,7 @@ def generate_appointment_document(
     }
 
     MOCK_DOCUMENTS[appointment_id] = document
-
     return json.dumps(document)
-
 
 @tool
 def get_appointment_document(appointment_id: str) -> str:

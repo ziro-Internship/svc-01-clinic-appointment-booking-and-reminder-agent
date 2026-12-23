@@ -29,3 +29,24 @@ def test_risky_tool_waits_for_approval():
 def test_plain_question_gets_an_answer():
     out = run(build_graph(OfflineLLM()), "t3", "hello")
     assert out["messages"][-1].content
+
+def test_conversation_memory_persists_within_thread():
+    graph = build_graph(OfflineLLM())
+    config = {"configurable": {"thread_id": "memory-test"}}
+
+    graph.invoke(
+        {"messages": [HumanMessage(content="My name is Ravi.")]},
+        config,
+    )
+
+    graph.invoke(
+        {"messages": [HumanMessage(content="Hello again.")]},
+        config,
+    )
+
+    state = graph.get_state(config)
+    messages = state.values["messages"]
+
+    assert len(messages) >= 4
+    assert any("My name is Ravi." in str(m.content) for m in messages)
+    assert any("Hello again." in str(m.content) for m in messages)

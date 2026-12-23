@@ -1,4 +1,3 @@
-
 """Mock payment tools for clinic appointments.
 
 No real payments are processed or collected.

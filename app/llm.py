@@ -6,9 +6,7 @@ a tiny rule-based stand-in so the graph, tests and evals work with no API key.
 import os
 import re
 import uuid
-
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
-
 
 class OfflineLLM:
     """Rule-based stand-in for an LLM. Good enough to test the wiring, not to ship."""
@@ -33,7 +31,6 @@ class OfflineLLM:
 
 def _call(name: str, args: dict) -> AIMessage:
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": f"call_{uuid.uuid4().hex[:8]}"}])
-
 
 def get_llm():
     model = os.getenv("LLM_MODEL", "").strip()

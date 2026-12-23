@@ -2,11 +2,8 @@
 
 No real WhatsApp or SMS messages are sent.
 """
-
 import json
-
 from langchain_core.tools import tool
-
 
 @tool
 def send_appointment_message(

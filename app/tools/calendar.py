@@ -32,7 +32,6 @@ def check_calendar_availability(date: str, time: str) -> str:
         "demo_only": True,
     })
 
-
 @tool
 def create_calendar_event(
     appointment_id: str,
@@ -74,7 +73,6 @@ def create_calendar_event(
 
     return json.dumps(event)
 
-
 @tool
 def update_calendar_event(
     appointment_id: str,
@@ -104,7 +102,6 @@ def update_calendar_event(
     event["time"] = time
 
     return json.dumps(event)
-
 
 @tool
 def cancel_calendar_event(appointment_id: str) -> str:
