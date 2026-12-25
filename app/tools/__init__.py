@@ -5,6 +5,7 @@ from app.tools.search import search_doctors, search_services
 from app.tools.messaging import send_appointment_message
 from app.tools.payments import record_mock_payment, check_payment_status
 from app.tools.knowledge_base import search_clinic_policies
+from app.tools.booking import book_appointment
 from app.tools.calendar import (
     check_calendar_availability,
     create_calendar_event,
@@ -32,6 +33,7 @@ TOOLS = [
     generate_appointment_document,
     get_appointment_document,
     search_clinic_policies,
+    book_appointment,
 ]
 
 
@@ -42,4 +44,5 @@ NEEDS_APPROVAL = {
     "create_calendar_event",
     "update_calendar_event",
     "cancel_calendar_event",
+    "book_appointment",
 }

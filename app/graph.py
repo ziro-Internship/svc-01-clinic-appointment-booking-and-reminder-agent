@@ -1,14 +1,13 @@
 
-"""The agent graph with human approval and guardrails (Days 5, 9-11).
+"""Agent graph with safe human approval using LangGraph interrupts."""
 
-START -> agent -> approval -> tools -> agent -> END
-"""
 from pathlib import Path
 
 from langchain_core.messages import AIMessage, SystemMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
+from langgraph.types import interrupt
 
 from app.llm import get_llm
 from app.state import AgentState
@@ -30,11 +29,11 @@ def build_graph(llm=None, checkpointer=None):
 
     def after_agent(state: AgentState):
         last = state["messages"][-1]
-        return (
-            "approval"
-            if isinstance(last, AIMessage) and last.tool_calls
-            else END
-        )
+
+        if isinstance(last, AIMessage) and last.tool_calls:
+            return "approval"
+
+        return END
 
     def approval(state: AgentState):
         calls = state["messages"][-1].tool_calls
@@ -44,13 +43,14 @@ def build_graph(llm=None, checkpointer=None):
             if call["name"] in NEEDS_APPROVAL
         ]
 
+        # No approval is needed for safe tools.
         if not risky:
             return {
                 "pending_action": None,
-                "approved_action_id": None,
+                "approved_action_id": "not_required",
             }
 
-        # One approval ID represents the exact risky action or batch.
+        # Prepare the action requiring approval.
         if len(risky) == 1:
             approval_id = risky[0]["id"]
             pending = risky[0]
@@ -64,72 +64,51 @@ def build_graph(llm=None, checkpointer=None):
                 "tool_calls": risky,
             }
 
-        if state.get("approved_action_id") == approval_id:
+        # Pause execution until the API resumes this graph.
+        decision = interrupt({
+            "pending_action": pending
+        })
+
+        if decision is True:
             return {
                 "pending_action": None,
-                "approved_action_id": None,
+                "approved_action_id": approval_id,
             }
 
-        return {"pending_action": pending}
+        # Rejected: do not execute the tools.
+        return {
+            "pending_action": None,
+            "approved_action_id": None,
+        }
 
     def after_approval(state: AgentState):
-        return END if state.get("pending_action") else "tools"
+        if state.get("approved_action_id"):
+            return "tools"
+
+        return END
 
     graph = StateGraph(AgentState)
+
     graph.add_node("agent", agent)
     graph.add_node("approval", approval)
     graph.add_node("tools", ToolNode(TOOLS))
 
     graph.add_edge(START, "agent")
+
     graph.add_conditional_edges(
-        "agent", after_agent, ["approval", END]
+        "agent",
+        after_agent,
+        ["approval", END],
     )
+
     graph.add_conditional_edges(
-        "approval", after_approval, ["tools", END]
+        "approval",
+        after_approval,
+        ["tools", END],
     )
+
     graph.add_edge("tools", "agent")
 
     return graph.compile(
         checkpointer=checkpointer or MemorySaver()
     )
-
-
-if __name__ == "__main__":
-    from dotenv import load_dotenv
-    from langchain_core.messages import HumanMessage
-
-    load_dotenv()
-    graph = build_graph()
-    config = {"configurable": {"thread_id": "cli"}}
-
-    print("Type a message (Ctrl+C to stop).")
-
-    while True:
-        out = graph.invoke(
-            {"messages": [HumanMessage(content=input("> "))]},
-            config,
-        )
-
-        if out.get("pending_action"):
-            pending = out["pending_action"]
-            print(f"Needs your approval: {pending}")
-
-            if input("Approve? (y/n) ").strip().lower() == "y":
-                graph.update_state(
-                    config,
-                    {"approved_action_id": pending["id"]},
-                    as_node="agent",
-                )
-                out = graph.invoke(None, config)
-            else:
-                graph.update_state(
-                    config,
-                    {
-                        "pending_action": None,
-                        "approved_action_id": None,
-                    },
-                )
-                print("Okay, cancelled.")
-                continue
-
-        print(out["messages"][-1].content)

@@ -1,16 +1,17 @@
 
-"""HTTP API for your agent (Day 12). Run: uvicorn app.api:app --reload"""
+"""HTTP API for the clinic appointment agent."""
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
+from langgraph.types import Command
 
 from app.graph import build_graph
 
 load_dotenv()
 
-app = FastAPI(title="Agent API")
+app = FastAPI(title="Clinic Appointment Agent API")
 graph = build_graph()
 
 
@@ -38,9 +39,14 @@ def chat(body: ChatIn):
         config,
     )
 
+    state = graph.get_state(config)
+    interrupts = state.tasks[0].interrupts if state.tasks else []
+
+    pending = interrupts[0].value.get("pending_action") if interrupts else None
+
     return {
-        "reply": out["messages"][-1].content,
-        "pending_action": out.get("pending_action"),
+        "reply": out["messages"][-1].content if out.get("messages") else "",
+        "pending_action": pending,
     }
 
 
@@ -48,41 +54,51 @@ def chat(body: ChatIn):
 def approve(body: ApproveIn):
     config = {"configurable": {"thread_id": body.thread_id}}
 
-    # Read the action waiting for approval.
     state = graph.get_state(config)
-    pending = state.values.get("pending_action")
+    interrupts = state.tasks[0].interrupts if state.tasks else []
 
-    if not pending:
+    if not interrupts:
         return {
             "reply": "There is no pending action to approve.",
             "pending_action": None,
         }
 
-    # Reject the action without executing it.
     if not body.approve:
-        graph.update_state(
-            config,
-            {
-                "pending_action": None,
-                "approved_action_id": None,
-            },
-        )
+        out = graph.invoke(Command(resume=False), config)
         return {
-            "reply": "Okay, I won't do that.",
+            "reply": "Okay, the action was cancelled.",
             "pending_action": None,
         }
 
-    # Approve the exact pending action.
-    graph.update_state(
-        config,
-        {"approved_action_id": pending["id"]},
-        as_node="agent",
-    )
-
-    # Resume the graph.
-    out = graph.invoke(None, config)
+    out = graph.invoke(Command(resume=True), config)
 
     return {
-        "reply": out["messages"][-1].content,
-        "pending_action": out.get("pending_action"),
+    "reply": out["messages"][-1].content if out.get("messages") else "",
+    "tool_results": [
+        {
+            "tool": message.name,
+            "result": message.content,
+        }
+        for message in out.get("messages", [])
+        if getattr(message, "type", None) == "tool"
+    ],
+    "pending_action": None,
+}
+@app.get("/debug/{thread_id}")
+def debug_state(thread_id: str):
+    config = {"configurable": {"thread_id": thread_id}}
+    state = graph.get_state(config)
+
+    return {
+        "thread_id": thread_id,
+        "values": state.values,
+        "tasks": [
+            {
+                "name": task.name,
+                "interrupts": [
+                    item.value for item in task.interrupts
+                ],
+            }
+            for task in state.tasks
+        ],
     }

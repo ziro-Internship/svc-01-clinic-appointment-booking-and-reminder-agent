@@ -1,3 +1,4 @@
+
 from fastapi.testclient import TestClient
 
 from app import api
@@ -26,6 +27,12 @@ def test_chat_and_approve(monkeypatch):
 
     assert r["pending_action"]["name"] == "send_message"
 
+    # Confirm approval is actually waiting.
+    debug = api.graph.get_state(
+        {"configurable": {"thread_id": "api1"}}
+    )
+    assert debug.tasks[0].interrupts
+
     r = client.post(
         "/approve",
         json={
@@ -35,3 +42,7 @@ def test_chat_and_approve(monkeypatch):
     ).json()
 
     assert "(demo) message to Asha" in r["reply"]
+    assert any(
+        result["tool"] == "send_message"
+        for result in r["tool_results"]
+    )
