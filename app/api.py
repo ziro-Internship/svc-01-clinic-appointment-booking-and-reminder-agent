@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 from langgraph.types import Command
+from fastapi.staticfiles import StaticFiles
 
 from app.graph import build_graph
 
@@ -102,3 +103,8 @@ def debug_state(thread_id: str):
             for task in state.tasks
         ],
     }
+app.mount(
+    "/ui",
+    StaticFiles(directory="web", html=True),
+    name="web",
+)

@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinic Appointment Assistant</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            margin: 0;
+            padding: 30px;
+        }
+        .container {
+            max-width: 750px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 3px 15px #0001;
+        }
+        h2 { color: #2457a7; }
+        #status { color: #16834a; font-size: 14px; }
+        #chat {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .message {
+            padding: 11px;
+            margin: 10px 0;
+            border-radius: 8px;
+            white-space: pre-wrap;
+        }
+        .user { background: #e4efff; text-align: right; }
+        .bot { background: #eef7ee; }
+        .system { background: #fff4df; }
+        input {
+            width: 75%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+        }
+        button {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            margin: 4px;
+            background: #2457a7;
+            color: white;
+        }
+        button:disabled { opacity: 0.5; cursor: wait; }
+        .approve { background: #16834a; }
+        .reject { background: #c0392b; }
+        #approval {
+            display: none;
+            background: #fff8e8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Clinic Appointment Assistant</h2>
+    <p>Receptionist Dashboard | AI-powered clinic assistant</p>
+    <p id="status">Connecting to API...</p>
+
+    <div id="chat">
+        <div class="message bot">
+            Hello! Welcome to the Clinic Appointment Assistant.
+            How can I help you today?
+        </div>
+    </div>
+
+    <div>
+        <input id="message" placeholder="Type your message..."
+               maxlength="4000">
+        <button id="send" onclick="sendMessage()">Send</button>
+    </div>
+
+    <div id="approval">
+        <h3>Human Approval Required</h3>
+        <pre id="action"></pre>
+        <button class="approve" onclick="approveAction(true)">
+            Approve
+        </button>
+        <button class="reject" onclick="approveAction(false)">
+            Reject
+        </button>
+    </div>
+</div>
+
+<script>
+    const threadId = sessionStorage.getItem("clinic_thread_id")
+        || crypto.randomUUID();
+
+    sessionStorage.setItem("clinic_thread_id", threadId);
+
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("message");
+    const approval = document.getElementById("approval");
+    const sendButton = document.getElementById("send");
+
+    function addMessage(text, type) {
+        const div = document.createElement("div");
+        div.className = "message " + type;
+        div.textContent = text;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function checkHealth() {
+        try {
+            const response = await fetch("/health");
+            if (!response.ok) throw new Error("API unavailable");
+            document.getElementById("status").textContent =
+                "API Connected";
+        } catch (error) {
+            document.getElementById("status").textContent =
+                "API connection failed";
+        }
+    }
+
+    async function sendMessage() {
+        const message = input.value.trim();
+        if (!message) return;
+
+        addMessage(message, "user");
+        input.value = "";
+        sendButton.disabled = true;
+
+        try {
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    thread_id: threadId,
+                    message: message
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Request failed");
+            }
+
+        if (data.reply && data.reply.trim()) {
+           addMessage(data.reply, "bot");
+        } else if (data.pending_action) {
+            addMessage("Please review the action below and approve or reject it.", "bot");
+        }
+            showApproval(data.pending_action);
+
+        } catch (error) {
+            addMessage("Error: " + error.message, "system");
+        } finally {
+            sendButton.disabled = false;
+        }
+    }
+
+    function showApproval(action) {
+        if (action) {
+            document.getElementById("action").textContent =
+                JSON.stringify(action, null, 2);
+            approval.style.display = "block";
+        } else {
+            approval.style.display = "none";
+        }
+    }
+
+    async function approveAction(approve) {
+        const buttons = approval.querySelectorAll("button");
+        buttons.forEach(button => button.disabled = true);
+
+        try {
+            const response = await fetch("/approve", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    thread_id: threadId,
+                    approve: approve
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Approval failed");
+            }
+
+            addMessage(data.reply, "bot");
+            showApproval(data.pending_action);
+
+        } catch (error) {
+            addMessage("Error: " + error.message, "system");
+        } finally {
+            buttons.forEach(button => button.disabled = false);
+        }
+    }
+
+    input.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") sendMessage();
+    });
+
+    checkHealth();
+</script>
+</body>
+</html>

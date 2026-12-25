@@ -28,6 +28,10 @@ No real patient records or medical information are used.
 | approval_requests.csv | 12 |
 | **Total** | **917** |
 
+> Note: The counts above represent the original generated dataset.
+> Runtime testing may add appointment records or update availability
+> statuses. The current working dataset may therefore differ.
+
 ## 4. Dataset Description
 
 - **Patients:** Fictional patient IDs, Indian-style names, and dummy phone numbers.
@@ -67,5 +71,12 @@ Run the generator from the project root with:
 ```bash
 python scripts/generate_data.py --seed 42
 ```
+The generator creates seven CSV files in the `data/` directory:
 
-The generator creates seven CSV files in the `
+- patients.csv
+- doctors.csv
+- services.csv
+- availability.csv
+- appointments.csv
+- reminders.csv
+- approval_requests.csv
