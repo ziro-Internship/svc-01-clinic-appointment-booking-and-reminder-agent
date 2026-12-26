@@ -132,3 +132,89 @@ def test_invalid_doctor(clinic_data):
             "appointment_date": "2026-12-27",
             "appointment_time": "10:00",
         })
+
+
+def test_empty_patient_id(clinic_data):
+    with pytest.raises(ValueError):
+        booking.book_appointment.invoke({
+            "patient_id": "",
+            "doctor_id": "101",
+            "service_id": "201",
+            "appointment_date": "2026-12-27",
+            "appointment_time": "10:00",
+        })
+
+
+def test_empty_doctor_id(clinic_data):
+    with pytest.raises(ValueError):
+        booking.book_appointment.invoke({
+            "patient_id": "1",
+            "doctor_id": "",
+            "service_id": "201",
+            "appointment_date": "2026-12-27",
+            "appointment_time": "10:00",
+        })
+
+
+def test_invalid_service(clinic_data):
+    with pytest.raises(ValueError, match="Active service not found"):
+        booking.book_appointment.invoke({
+            "patient_id": "1",
+            "doctor_id": "101",
+            "service_id": "999",
+            "appointment_date": "2026-12-27",
+            "appointment_time": "10:00",
+        })
+
+
+def test_invalid_appointment_date(clinic_data):
+    with pytest.raises(ValueError, match="Use date"):
+        booking.book_appointment.invoke({
+            "patient_id": "1",
+            "doctor_id": "101",
+            "service_id": "201",
+            "appointment_date": "27-12-2026",
+            "appointment_time": "10:00",
+        })
+
+def test_invalid_appointment_time(clinic_data):
+    with pytest.raises(ValueError, match="Use date"):
+        booking.book_appointment.invoke({
+            "patient_id": "1",
+            "doctor_id": "101",
+            "service_id": "201",
+            "appointment_date": "2026-12-27",
+            "appointment_time": "25:90",
+        })
+
+
+def test_booking_rolls_back_when_availability_save_fails(
+    clinic_data, monkeypatch
+):
+    appointments_path = clinic_data / "appointments.csv"
+    availability_path = clinic_data / "availability.csv"
+
+    original_appointments = appointments_path.read_bytes()
+    original_availability = availability_path.read_bytes()
+
+    original_to_csv = pd.DataFrame.to_csv
+
+    def failing_to_csv(self, path_or_buf=None, *args, **kwargs):
+        if str(path_or_buf) == str(availability_path):
+            raise OSError("Simulated availability write failure")
+
+        return original_to_csv(self, path_or_buf, *args, **kwargs)
+
+    monkeypatch.setattr(pd.DataFrame, "to_csv", failing_to_csv)
+
+    with pytest.raises(OSError, match="Simulated"):
+        booking.book_appointment.invoke({
+            "patient_id": "1",
+            "doctor_id": "101",
+            "service_id": "201",
+            "appointment_date": "2026-12-27",
+            "appointment_time": "10:00",
+        })
+
+    assert appointments_path.read_bytes() == original_appointments
+    assert availability_path.read_bytes() == original_availability

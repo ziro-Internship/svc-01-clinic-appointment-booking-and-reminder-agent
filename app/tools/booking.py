@@ -20,20 +20,41 @@ def book_appointment(
 ) -> str:
     """Book an appointment and save it to the clinic CSV files."""
 
+    # Validate required IDs.
+    patient_id = str(patient_id).strip()
+    doctor_id = str(doctor_id).strip()
+    service_id = str(service_id).strip()
+
+    if not patient_id.isdigit() or int(patient_id) <= 0:
+        raise ValueError("Invalid patient ID.")
+
+    if not doctor_id.isdigit() or int(doctor_id) <= 0:
+        raise ValueError("Invalid doctor ID.")
+
+    if not service_id.isdigit() or int(service_id) <= 0:
+        raise ValueError("Invalid service ID.")
+
+    # Validate appointment date and time.
+    try:
+        parsed_datetime = datetime.strptime(
+            f"{appointment_date} {appointment_time}",
+            "%Y-%m-%d %H:%M",
+        )
+
+        if (
+            parsed_datetime.strftime("%Y-%m-%d") != appointment_date
+            or parsed_datetime.strftime("%H:%M") != appointment_time
+        ):
+            raise ValueError
+
+    except (ValueError, TypeError):
+        raise ValueError("Use date YYYY-MM-DD and time HH:MM.")
+
     data_dir = database.DATA_DIR
     appointments_path = data_dir / "appointments.csv"
     availability_path = data_dir / "availability.csv"
 
-    # Validate date and time.
-    try:
-        datetime.strptime(
-            f"{appointment_date} {appointment_time}",
-            "%Y-%m-%d %H:%M",
-        )
-    except ValueError:
-        raise ValueError("Use date YYYY-MM-DD and time HH:MM.")
-
-    # Load the clinic data.
+    # Load clinic data.
     patients = database.load_table("patients")
     doctors = database.load_table("doctors")
     services = database.load_table("services")
@@ -42,14 +63,14 @@ def book_appointment(
 
     # Validate patient.
     patient = patients[
-        patients["patient_id"].astype(str) == str(patient_id)
+        patients["patient_id"].astype(str) == patient_id
     ]
     if patient.empty:
         raise ValueError("Patient not found.")
 
     # Validate active doctor.
     doctor = doctors[
-        (doctors["doctor_id"].astype(str) == str(doctor_id))
+        (doctors["doctor_id"].astype(str) == doctor_id)
         & (doctors["is_active"].astype(str).str.lower() == "true")
     ]
     if doctor.empty:
@@ -57,7 +78,7 @@ def book_appointment(
 
     # Validate active service.
     service = services[
-        (services["service_id"].astype(str) == str(service_id))
+        (services["service_id"].astype(str) == service_id)
         & (services["is_active"].astype(str).str.lower() == "true")
     ]
     if service.empty:
@@ -65,7 +86,7 @@ def book_appointment(
 
     # Find the exact available slot.
     matching_slots = availability[
-        (availability["doctor_id"].astype(str) == str(doctor_id))
+        (availability["doctor_id"].astype(str) == doctor_id)
         & (availability["slot_date"].astype(str) == appointment_date)
         & (availability["start_time"].astype(str) == appointment_time)
         & (availability["status"].astype(str).str.upper() == "AVAILABLE")
@@ -77,7 +98,7 @@ def book_appointment(
     slot = matching_slots.iloc[0]
     slot_id = str(slot["slot_id"])
 
-    # Prevent duplicate active bookings for the same slot.
+    # Prevent duplicate active bookings.
     active_appointments = appointments[
         appointments["status"].astype(str).str.upper().isin(
             ["BOOKED", "RESCHEDULED"]
@@ -120,7 +141,7 @@ def book_appointment(
         "status",
     ] = "BOOKED"
 
-    # Keep original file contents so we can restore them if writing fails.
+    # Save original files for rollback if writing fails.
     original_appointments = appointments_path.read_bytes()
     original_availability = availability_path.read_bytes()
 
