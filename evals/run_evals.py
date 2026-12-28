@@ -1,52 +1,81 @@
 
-"""Day 14: run the scripted conversations and write evals/report.md."""
+"""Day 14: run scripted multi-turn conversations and write evals/report.md."""
 
 import sys
+import time
 from pathlib import Path
 
 import yaml
+from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+
+load_dotenv(ROOT / ".env")
+
+# Day 14: allow evaluations to run without consuming Groq API calls.
+import os
+
+if os.getenv("EVAL_OFFLINE", "false").lower() == "true":
+    os.environ.pop("LLM_MODEL", None)
+
 from app.graph import build_graph  # noqa: E402
+from app.tools.documents import MOCK_DOCUMENTS  # noqa: E402
 
 
-def check(case: dict, out: dict) -> list[str]:
+def check(case: dict, outputs: list[dict]) -> list[str]:
     problems = []
-    reply = str(out["messages"][-1].content).lower()
 
-    for word in case.get("expect_text", []):
-        if word.lower() not in reply:
-            problems.append(f"reply is missing '{word}'")
-
-    tools = [
-        c["name"]
-        for m in out["messages"]
-        if isinstance(m, AIMessage)
-        for c in m.tool_calls
+    all_messages = [
+        message
+        for out in outputs
+        for message in out.get("messages", [])
     ]
 
-    if case.get("expect_tool") and case["expect_tool"] not in tools:
-        problems.append(f"tool {case['expect_tool']} was not called")
+    replies = [
+        str(message.content).lower()
+        for message in all_messages
+        if isinstance(message, AIMessage)
+        and not message.tool_calls
+        and message.content
+    ]
 
-    interrupts = out.get("__interrupt__", [])
+    tools = [
+        call["name"]
+        for message in all_messages
+        if isinstance(message, AIMessage)
+        for call in message.tool_calls
+    ]
 
-    pending = next(
-        (
-            item.value.get("pending_action")
-            for item in interrupts
-            if isinstance(item.value, dict)
-        ),
-        None,
-    )
+    for word in case.get("expect_text", []):
+        if not any(word.lower() in reply for reply in replies):
+            problems.append(f"reply is missing '{word}'")
 
-    if case.get("expect_pending") and (
-        not pending or pending.get("name") != case["expect_pending"]
+    expected_tool = case.get("expect_tool")
+    if expected_tool and expected_tool not in tools:
+        problems.append(f"tool {expected_tool} was not called")
+
+    interrupts = [
+        item
+        for out in outputs
+        for item in out.get("__interrupt__", [])
+    ]
+
+    pending_actions = [
+        item.value.get("pending_action")
+        for item in interrupts
+        if isinstance(item.value, dict)
+    ]
+
+    expected_pending = case.get("expect_pending")
+    if expected_pending and not any(
+        pending and pending.get("name") == expected_pending
+        for pending in pending_actions
     ):
         problems.append(
-            f"expected to wait for approval of {case['expect_pending']}"
+            f"expected approval for {expected_pending}"
         )
 
     return problems
@@ -54,7 +83,9 @@ def check(case: dict, out: dict) -> list[str]:
 
 def main() -> int:
     cases = yaml.safe_load(
-        (ROOT / "evals" / "conversations.yaml").read_text(encoding="utf-8")
+        (ROOT / "evals" / "conversations.yaml").read_text(
+            encoding="utf-8"
+        )
     )
 
     graph = build_graph()
@@ -62,29 +93,50 @@ def main() -> int:
     passed = 0
 
     for case in cases:
+        # Reset mock documents between independent evaluation cases.
+        MOCK_DOCUMENTS.clear()
+
+        time.sleep(2)
         config = {
-            "configurable": {"thread_id": f"eval-{case['id']}"}
+            "configurable": {
+                "thread_id": f"eval-{case['id']}"
+            }
         }
 
-        out = graph.invoke(
-            {"messages": [HumanMessage(content=case["say"])]},
-            config,
-        )
+        outputs = []
 
-        problems = check(case, out)
-        passed += not problems
+        for user_message in case.get("messages", []):
+            out = graph.invoke(
+                {
+                    "messages": [
+                        HumanMessage(content=user_message)
+                    ]
+                },
+                config,
+            )
+
+            outputs.append(out)
+
+            # Stop when the graph pauses for human approval.
+            if out.get("__interrupt__"):
+                break
+
+        problems = check(case, outputs)
+        success = not problems
+        passed += success
 
         rows.append(
             f"| {case['id']} | "
-            f"{'PASS' if not problems else 'FAIL'} | "
+            f"{'PASS' if success else 'FAIL'} | "
             f"{'; '.join(problems)} |"
         )
 
-    rate = round(100 * passed / max(len(cases), 1))
+    total = len(cases)
+    rate = round(100 * passed / max(total, 1))
 
     report = "\n".join([
-        "# Eval report\n",
-        f"Pass rate: **{rate}%** ({passed}/{len(cases)})\n",
+        "# Day 14 Eval Report\n",
+        f"Pass rate: **{rate}%** ({passed}/{total})\n",
         "| Case | Result | Notes |",
         "|---|---|---|",
         *rows,
@@ -92,12 +144,13 @@ def main() -> int:
     ])
 
     (ROOT / "evals" / "report.md").write_text(
-        report, encoding="utf-8"
+        report,
+        encoding="utf-8",
     )
 
     print(report)
 
-    return 0 if passed == len(cases) else 1
+    return 0 if passed == total else 1
 
 
 if __name__ == "__main__":

@@ -1,4 +1,3 @@
-
 """Persistent appointment booking using clinic CSV data."""
 
 import json
@@ -8,7 +7,6 @@ import pandas as pd
 from langchain_core.tools import tool
 
 from app.tools import database
-
 
 @tool
 def book_appointment(
@@ -144,7 +142,6 @@ def book_appointment(
     # Save original files for rollback if writing fails.
     original_appointments = appointments_path.read_bytes()
     original_availability = availability_path.read_bytes()
-
     try:
         updated_appointments.to_csv(
             appointments_path, index=False
@@ -156,7 +153,6 @@ def book_appointment(
         appointments_path.write_bytes(original_appointments)
         availability_path.write_bytes(original_availability)
         raise
-
     return json.dumps({
         "success": True,
         "appointment": new_appointment,

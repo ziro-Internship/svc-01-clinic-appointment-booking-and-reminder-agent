@@ -1,9 +1,7 @@
-
 import pandas as pd
 import pytest
 
 from app.tools import booking, database
-
 
 @pytest.fixture
 def clinic_data(tmp_path, monkeypatch):
@@ -58,7 +56,6 @@ def clinic_data(tmp_path, monkeypatch):
 
     return tmp_path
 
-
 def test_successful_booking(clinic_data):
     result = booking.book_appointment.invoke({
         "patient_id": "1",
@@ -76,7 +73,6 @@ def test_successful_booking(clinic_data):
     assert appointments.iloc[0]["status"] == "BOOKED"
     assert availability.iloc[0]["status"] == "BOOKED"
 
-
 def test_invalid_patient(clinic_data):
     with pytest.raises(ValueError, match="Patient not found"):
         booking.book_appointment.invoke({
@@ -86,7 +82,6 @@ def test_invalid_patient(clinic_data):
             "appointment_date": "2026-12-27",
             "appointment_time": "10:00",
         })
-
 
 def test_unavailable_slot(clinic_data):
     availability_path = clinic_data / "availability.csv"
@@ -102,7 +97,6 @@ def test_unavailable_slot(clinic_data):
             "appointment_date": "2026-12-27",
             "appointment_time": "10:00",
         })
-
 
 def test_duplicate_booking_is_rejected(clinic_data):
     booking.book_appointment.invoke({
@@ -122,7 +116,6 @@ def test_duplicate_booking_is_rejected(clinic_data):
             "appointment_time": "10:00",
         })
 
-
 def test_invalid_doctor(clinic_data):
     with pytest.raises(ValueError, match="Active doctor not found"):
         booking.book_appointment.invoke({
@@ -132,7 +125,6 @@ def test_invalid_doctor(clinic_data):
             "appointment_date": "2026-12-27",
             "appointment_time": "10:00",
         })
-
 
 def test_empty_patient_id(clinic_data):
     with pytest.raises(ValueError):
@@ -144,7 +136,6 @@ def test_empty_patient_id(clinic_data):
             "appointment_time": "10:00",
         })
 
-
 def test_empty_doctor_id(clinic_data):
     with pytest.raises(ValueError):
         booking.book_appointment.invoke({
@@ -154,7 +145,6 @@ def test_empty_doctor_id(clinic_data):
             "appointment_date": "2026-12-27",
             "appointment_time": "10:00",
         })
-
 
 def test_invalid_service(clinic_data):
     with pytest.raises(ValueError, match="Active service not found"):
@@ -166,7 +156,6 @@ def test_invalid_service(clinic_data):
             "appointment_time": "10:00",
         })
 
-
 def test_invalid_appointment_date(clinic_data):
     with pytest.raises(ValueError, match="Use date"):
         booking.book_appointment.invoke({
@@ -176,7 +165,6 @@ def test_invalid_appointment_date(clinic_data):
             "appointment_date": "27-12-2026",
             "appointment_time": "10:00",
         })
-
 def test_invalid_appointment_time(clinic_data):
     with pytest.raises(ValueError, match="Use date"):
         booking.book_appointment.invoke({
@@ -186,7 +174,6 @@ def test_invalid_appointment_time(clinic_data):
             "appointment_date": "2026-12-27",
             "appointment_time": "25:90",
         })
-
 
 def test_booking_rolls_back_when_availability_save_fails(
     clinic_data, monkeypatch

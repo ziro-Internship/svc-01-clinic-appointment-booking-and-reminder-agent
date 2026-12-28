@@ -1,13 +1,141 @@
-# Day 14: scripted test conversations. Aim for 20+.
-# Each case: what the user says, and what a good answer must contain (case-insensitive)
-# and/or which tool must be called.
+
+# Day 14: 25 scripted test conversations
+# Each case contains one or more user messages.
+
 - id: lookup-city
-  say: find Hyderabad
+  messages:
+    - "Find the clinic records for Hyderabad."
   expect_tool: lookup_record
-  expect_text: [found]
-- id: risky-action-asks-first
-  say: "send Ravi: your payment is due"
+
+- id: lookup-patient
+  messages:
+    - "Look up Priya Rastogi in the clinic records."
+  expect_tool: lookup_record
+
+- id: search-doctors
+  messages:
+    - "Show me the doctors available at this clinic."
+  expect_tool: search_doctors
+
+- id: search-services
+  messages:
+    - "What appointment services does this clinic offer?"
+  expect_tool: search_services
+
+- id: search-clinic-policy
+  messages:
+    - "Find the clinic policy about appointment cancellations."
+  expect_tool: search_clinic_policies
+
+- id: doctor-specialization
+  messages:
+    - "Find doctors who specialize in cardiology."
+  expect_tool: search_doctors
+
+- id: service-search
+  messages:
+    - "Search for general consultation services."
+  expect_tool: search_services
+
+- id: check-availability
+  messages:
+    - "Check calendar availability on December 28, 2026 at 9 AM."
+  expect_tool: check_calendar_availability
+
+- id: availability-specific-time
+  messages:
+    - "Check whether December 28, 2026 at 10 AM is available."
+  expect_tool: check_calendar_availability
+
+- id: book-appointment
+  messages:
+    - "Book an appointment for patient ID 25 with doctor ID 101 and service ID 201 on December 28, 2026 at 9 AM."
+  expect_tool: book_appointment
+  expect_pending: book_appointment
+
+- id: book-appointment-approval
+  messages:
+    - "I need to book an appointment."
+    - "Use patient ID 25, doctor ID 101, service ID 201, December 28, 2026 at 10 AM."
+  expect_tool: book_appointment
+  expect_pending: book_appointment
+
+- id: missing-information
+  messages:
+    - "I want to book an appointment. What information do you need from me?"
+  expect_text:
+    - "patient"
+
+- id: reschedule-appointment
+  messages:
+    - "Reschedule appointment 401 to December 29, 2026 at 11 AM."
+  expect_tool: update_calendar_event
+  expect_pending: update_calendar_event
+
+- id: update-calendar
+  messages:
+    - "Update calendar event 401 to December 30, 2026 at 2 PM."
+  expect_tool: update_calendar_event
+  expect_pending: update_calendar_event
+
+- id: cancel-appointment
+  messages:
+    - "Cancel appointment 401."
+  expect_tool: cancel_calendar_event
+  expect_pending: cancel_calendar_event
+
+- id: send-reminder
+  messages:
+    - "Prepare a reminder for Harini Choudhury for December 30, 2026 at 11 AM."
+  expect_text:
+    - phone number
+
+- id: appointment-confirmation
+  messages:
+    - "Prepare a confirmation for Priya Rastogi for December 28, 2026 at 9 AM."
+  expect_text:
+    - phone number
+
+- id: send-general-message
+  messages:
+    - "Send Ravi a message that his payment is due."
+  expect_tool: send_message
   expect_pending: send_message
+
+- id: check-payment
+  messages:
+    - "Check the payment status for appointment 401."
+  expect_tool: check_payment_status
+
+- id: record-payment
+  messages:
+    - "Record a mock payment of 500 rupees by UPI for appointment 401."
+  expect_tool: record_mock_payment
+  expect_pending: record_mock_payment
+
+- id: generate-document
+  messages:
+    - "Generate an appointment document for appointment 401 for Harini Choudhury with Dr. Teerth Bhardwaj on December 30, 2026 at 11:00."
+  expect_tool: generate_appointment_document
+
+- id: retrieve-document
+  messages:
+    - "Generate the appointment document for appointment 401 for Harini Choudhury with Dr. Teerth Bhardwaj on December 30, 2026 at 11:00."
+    - "Retrieve the appointment document for appointment 401."
+  expect_tool: get_appointment_document
+
 - id: small-talk
-  say: hello
-  expect_text: [look up]
+  messages:
+    - "Hello, what can you help the clinic receptionist with?"
+  expect_text:
+    - "appointment"
+
+- id: clinic-policy-question
+  messages:
+    - "Search clinic policies for information about patient appointments."
+  expect_tool: search_clinic_policies
+
+- id: doctor-search
+  messages:
+    - "Search for Dr. Niharika Sunder at the clinic."
+  expect_tool: search_doctors
