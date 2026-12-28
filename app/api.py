@@ -7,8 +7,33 @@ from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 from langgraph.types import Command
 from fastapi.staticfiles import StaticFiles
+from app.tracing import get_langfuse_handler, flush_langfuse
 
 from app.graph import build_graph
+
+def invoke_with_tracing(input_data, config, thread_id):
+    handler = get_langfuse_handler()
+
+    if handler:
+        config = {
+            **config,
+            "callbacks": [handler],
+            "metadata": {
+                "langfuse_session_id": thread_id,
+                "langfuse_tags": [
+                    "SVC-01",
+                    "clinic-appointment-agent",
+                    "day-15",
+                ],
+            },
+            "run_name": "clinic-appointment-agent",
+        }
+
+    try:
+        return graph.invoke(input_data, config)
+    finally:
+        if handler:
+            flush_langfuse()
 
 load_dotenv()
 
@@ -35,10 +60,11 @@ def health():
 def chat(body: ChatIn):
     config = {"configurable": {"thread_id": body.thread_id}}
 
-    out = graph.invoke(
-        {"messages": [HumanMessage(content=body.message)]},
-        config,
-    )
+    out = invoke_with_tracing(
+    {"messages": [HumanMessage(content=body.message)]},
+    config,
+    body.thread_id,
+)
 
     state = graph.get_state(config)
     interrupts = state.tasks[0].interrupts if state.tasks else []
@@ -65,13 +91,22 @@ def approve(body: ApproveIn):
         }
 
     if not body.approve:
-        out = graph.invoke(Command(resume=False), config)
+        out = invoke_with_tracing(
+    Command(resume=False),
+    config,
+    body.thread_id,
+)
         return {
             "reply": "Okay, the action was cancelled.",
             "pending_action": None,
         }
 
-    out = graph.invoke(Command(resume=True), config)
+    out = invoke_with_tracing(
+    Command(resume=True),
+    config,
+    body.thread_id,
+)
+
 
     return {
     "reply": out["messages"][-1].content if out.get("messages") else "",
@@ -85,6 +120,7 @@ def approve(body: ApproveIn):
     ],
     "pending_action": None,
 }
+
 @app.get("/debug/{thread_id}")
 def debug_state(thread_id: str):
     config = {"configurable": {"thread_id": thread_id}}

@@ -3,26 +3,51 @@
 
 import sys
 import time
+import os
 from pathlib import Path
 
 import yaml
 from dotenv import load_dotenv
+from groq import RateLimitError
 from langchain_core.messages import AIMessage, HumanMessage
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-
 load_dotenv(ROOT / ".env")
 
-# Day 14: allow evaluations to run without consuming Groq API calls.
-import os
-
+# Allow evaluations to run without consuming Groq API calls.
 if os.getenv("EVAL_OFFLINE", "false").lower() == "true":
     os.environ.pop("LLM_MODEL", None)
 
 from app.graph import build_graph  # noqa: E402
 from app.tools.documents import MOCK_DOCUMENTS  # noqa: E402
+
+
+MAX_RETRIES = 3
+RETRY_DELAY = 10
+
+
+def invoke_with_retry(graph, messages, config):
+    """Invoke graph with retry handling for Groq rate limits."""
+
+    for attempt in range(1, MAX_RETRIES + 1):
+        try:
+            return graph.invoke(
+                {"messages": messages},
+                config,
+            )
+
+        except RateLimitError:
+            if attempt == MAX_RETRIES:
+                raise
+
+            print(
+                f"Groq rate limit reached. "
+                f"Retrying in {RETRY_DELAY} seconds "
+                f"({attempt}/{MAX_RETRIES})..."
+            )
+            time.sleep(RETRY_DELAY)
 
 
 def check(case: dict, outputs: list[dict]) -> list[str]:
@@ -93,10 +118,8 @@ def main() -> int:
     passed = 0
 
     for case in cases:
-        # Reset mock documents between independent evaluation cases.
         MOCK_DOCUMENTS.clear()
 
-        time.sleep(2)
         config = {
             "configurable": {
                 "thread_id": f"eval-{case['id']}"
@@ -106,20 +129,19 @@ def main() -> int:
         outputs = []
 
         for user_message in case.get("messages", []):
-            out = graph.invoke(
-                {
-                    "messages": [
-                        HumanMessage(content=user_message)
-                    ]
-                },
+            out = invoke_with_retry(
+                graph,
+                [HumanMessage(content=user_message)],
                 config,
             )
 
             outputs.append(out)
 
-            # Stop when the graph pauses for human approval.
             if out.get("__interrupt__"):
                 break
+
+            # Small pause between successful LLM requests.
+            time.sleep(7)
 
         problems = check(case, outputs)
         success = not problems

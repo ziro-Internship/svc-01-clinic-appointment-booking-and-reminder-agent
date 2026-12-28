@@ -43,14 +43,12 @@ def build_graph(llm=None, checkpointer=None):
             if call["name"] in NEEDS_APPROVAL
         ]
 
-        # No approval is needed for safe tools.
         if not risky:
             return {
                 "pending_action": None,
                 "approved_action_id": "not_required",
             }
 
-        # Prepare the action requiring approval.
         if len(risky) == 1:
             approval_id = risky[0]["id"]
             pending = risky[0]
@@ -64,7 +62,6 @@ def build_graph(llm=None, checkpointer=None):
                 "tool_calls": risky,
             }
 
-        # Pause execution until the API resumes this graph.
         decision = interrupt({
             "pending_action": pending
         })
@@ -75,7 +72,6 @@ def build_graph(llm=None, checkpointer=None):
                 "approved_action_id": approval_id,
             }
 
-        # Rejected: do not execute the tools.
         return {
             "pending_action": None,
             "approved_action_id": None,
