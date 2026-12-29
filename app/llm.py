@@ -334,15 +334,21 @@ class OfflineLLM:
 
         # Search doctors.
         if (
-           "doctor" in lower
-           or "doctors" in lower
-           or re.search(r"\bdr\.?\s", lower)
+            "doctor" in lower
+            or "doctors" in lower
+            or re.search(r"\bdr\.?\s", lower)
         ):
-           query = "cardiology" if "cardiology" in lower else text
-           return self._call(
-             "search_doctors",
-             {"query": query},
-           )
+            if any(word in lower for word in ("all", "list", "show", "every")):
+                query = "Dr."
+            elif "cardiology" in lower:
+                query = "cardiology"
+            else:
+                query = text
+
+            return self._call(
+                "search_doctors",
+                {"query": query},
+            )
 
          # Check calendar availability.
         if "availability" in lower or "available" in lower:
